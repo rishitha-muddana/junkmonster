@@ -1,0 +1,46 @@
+{
+  "name": "junkmonster",
+  "version": "1.0.0",
+  "description": "Feed your junk files to a hungry monster. A terminal game that cleans up duplicate files, big files and slow programs.",
+  "type": "module",
+  "bin": {
+    "junkmonster": "bin/junkmonster.js"
+  },
+  "files": [
+    "bin",
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node bin/junkmonster.js",
+    "test": "node --test test/*.test.js",
+    "icon": "node scripts/icon.js",
+    "build:windows": "node scripts/build.js windows",
+    "build:mac": "node scripts/build.js mac",
+    "site": "node scripts/site.js"
+  },
+  "keywords": [
+    "cli",
+    "terminal",
+    "tui",
+    "game",
+    "cleanup",
+    "duplicate-files",
+    "disk-space",
+    "ascii"
+  ],
+  "author": "Rishitha Muddana",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rishitha-muddana/junkmonster.git"
+  },
+  "homepage": "https://rishitha-muddana.github.io/junkmonster/",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "postject": "^1.0.0-alpha.6",
+    "resedit": "^3.1.1"
+  }
+}
