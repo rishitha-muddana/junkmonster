@@ -15,7 +15,7 @@
   },
   "scripts": {
     "start": "node bin/junkmonster.js",
-    "test": "node --test test/*.test.js",
+    "test": "node --test test/junkmonster.test.js",
     "icon": "node scripts/icon.js",
     "build:windows": "node scripts/build.js windows",
     "build:mac": "node scripts/build.js mac",
