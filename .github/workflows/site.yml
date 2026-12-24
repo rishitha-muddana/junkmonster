@@ -1,0 +1,33 @@
+name: Page
+
+on:
+  push:
+    branches: [main]
+    paths: ['site/**', 'src/**', 'assets/**', 'scripts/site.js', '.github/workflows/site.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+      - run: node scripts/site.js
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: dist/site
+      - uses: actions/deploy-pages@v4
+        id: pages

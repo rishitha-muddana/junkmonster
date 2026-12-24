@@ -1,0 +1,349 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Junk Monster</title>
+<meta name="description" content="A free game that finds duplicate files, big forgotten files and slow programs on your computer. You pick what the monsters eat.">
+<meta property="og:title" content="Junk Monster">
+<meta property="og:description" content="Feed your junk files to a hungry monster. Free for Windows, Mac and Linux.">
+<meta property="og:image" content="https://rishitha-muddana.github.io/junkmonster/poster.jpg">
+<meta name="theme-color" content="#16101b">
+<link rel="icon" href="icon.png">
+<link rel="preload" href="recursive.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face { font-family: Monster; src: url(monster.woff2) format("woff2"); }
+@font-face { font-family: Recursive; src: url(recursive.woff2) format("woff2"); font-weight: 300 1000; font-display: swap; }
+:root { --night: #16101b; --cream: #f5efe2; --ink: #261d2c; --gold: #ffd36b; --ogre: #8fd45a; --chest: #f0b45a; --dragon: #ff6a55; --soft: #b6abb8; }
+* { box-sizing: border-box; margin: 0; }
+html { scroll-behavior: smooth; }
+body { background: var(--night); color: var(--cream); font: 440 1.125rem/1.55 Recursive, system-ui, sans-serif; font-variation-settings: "CASL" 1, "CRSV" 0; overflow-x: hidden; }
+a { color: inherit; text-underline-offset: .2em; }
+code, kbd, .mono { font-family: Recursive, ui-monospace, monospace; font-variation-settings: "MONO" 1, "CASL" 1, "CRSV" 0; }
+h1, h2, h3 { font-weight: 620; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
+h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
+.in { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
+
+header { display: flex; justify-content: space-between; align-items: center; padding-block: 1.1rem; }
+header a { white-space: nowrap; display: inline-flex; align-items: center; gap: .6rem; text-decoration: none; font-weight: 600; min-height: 2.75rem; }
+header a:last-child { text-decoration: underline; font-weight: 440; }
+header img { width: 2.25rem; }
+
+.hero { text-align: center; padding-top: clamp(.5rem, 2vw, 1.5rem); }
+h1 { font-size: clamp(2.6rem, 7.4vw, 5.6rem); }
+.hero > p { max-width: 38rem; margin: 1.1rem auto 1.6rem; color: var(--soft); }
+.gets { display: flex; flex-wrap: wrap; justify-content: center; gap: .75rem; }
+.get { display: inline-block; padding: .8rem 1.3rem .7rem; border-radius: .8rem; background: var(--gold); color: var(--ink); font-weight: 640; text-decoration: none; border-bottom: .3rem solid #b8791f; }
+.get:active { transform: translateY(.2rem); border-bottom-width: .1rem; margin-bottom: .2rem; }
+.get.plain { background: #33283a; color: var(--cream); border-bottom-color: #0b070e; }
+
+.stage { position: relative; height: 34rem; margin-top: .5rem; }
+.stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+#junk { list-style: none; padding: 0; position: relative; height: 100%; }
+#junk li { position: absolute; }
+#junk button { font: 560 1rem/1.3 Recursive; font-variation-settings: "MONO" 1, "CASL" 1, "CRSV" 0; color: var(--c); background: none; border: 0; padding: .55rem .7rem; cursor: pointer; text-align: left; border-radius: .5rem; }
+#junk button span { display: block; font-weight: 400; font-size: .85rem; color: var(--soft); }
+#junk button:hover { background: #2b2032; }
+#junk button[hidden] { display: block; visibility: hidden; }
+.said { position: relative; min-height: 4rem; padding-bottom: 6.5rem; }
+.said button { font: inherit; font-weight: 560; color: var(--gold); background: none; border: 0; text-decoration: underline; text-underline-offset: .2em; cursor: pointer; padding: .5rem; }
+
+.bitten { position: relative; padding-block: 8rem 5rem; }
+.bitten > svg { position: absolute; top: -1px; left: 0; width: 100%; height: 60px; fill: var(--above); }
+
+.watch { background: var(--cream); color: var(--ink); --above: var(--night); }
+.watch p { max-width: 36rem; margin: .8rem 0 2rem; }
+video { width: 100%; display: block; border-radius: 1rem; background: var(--night); aspect-ratio: 16 / 9; }
+
+.three { display: grid; grid-template-columns: repeat(3, 1fr); }
+.three article { padding: 2.5rem clamp(1.25rem, 3vw, 2.75rem) 4rem; }
+.three canvas { width: 100%; aspect-ratio: 1; display: block; }
+.three h3 { font-size: 1.7rem; margin: .5rem 0 .6rem; }
+.three p { max-width: 24rem; }
+#ogre { background: #0f2214; } #ogre h3 { color: var(--ogre); }
+#chest { background: #2c1a0a; } #chest h3 { color: var(--chest); }
+#dragon { background: #2e0e10; } #dragon h3 { color: var(--dragon); }
+
+.how { background: var(--cream); color: var(--ink); --above: url(#thirds); }
+.ways { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) minmax(0, 1.3fr); gap: 3rem; margin-top: 2.5rem; }
+.ways h3 { font-size: 1.55rem; margin-bottom: 1rem; }
+.ways .get { width: 100%; text-align: center; }
+.ways ol { padding-left: 1.3rem; margin-top: 1.2rem; }
+.ways li { margin-bottom: .7rem; padding-left: .2rem; }
+.ways li::marker { font-weight: 680; }
+.ways p { margin-top: 1rem; }
+.copy { display: flex; align-items: stretch; background: var(--night); color: var(--cream); border-radius: .7rem; margin-top: .6rem; overflow: hidden; }
+.copy code { flex: 1; min-width: 0; padding: .85rem 1rem; overflow-wrap: anywhere; font-size: .92rem; line-height: 1.5; }
+.copy button { font: 560 .95rem Recursive; background: #33283a; color: var(--cream); border: 0; padding: 0 1rem; cursor: pointer; min-width: 5rem; }
+
+.safe { padding-block: 5rem; }
+.safe .in { display: grid; grid-template-columns: 1fr 1.25fr; gap: 3rem; }
+.safe ul { list-style: none; padding: 0; }
+.safe li { padding: .95rem 0; border-top: 1px solid #3d3145; }
+.safe li:first-child { border: 0; padding-top: 0; }
+footer { padding-block: 2rem 3rem; color: var(--soft); }
+
+@media (max-width: 52rem) {
+  .three, .ways, .safe .in { grid-template-columns: minmax(0, 1fr); }
+  .how { --above: #2e0e10; }
+  .three article { padding-block: 1.5rem 2.5rem; }
+  .three canvas { max-width: 20rem; margin-inline: auto; }
+  .ways { gap: 3.5rem; }
+  .stage { height: auto; }
+  .stage canvas { position: static; height: 20rem; }
+  #junk { display: flex; flex-wrap: wrap; justify-content: center; }
+  #junk li { position: static; }
+  .said { padding-bottom: 5rem; }
+  .bitten { padding-block: 6.5rem 4rem; overflow: hidden; }
+  .bitten > svg { width: 100rem; left: -20rem; }
+}
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+</style>
+</head>
+<body>
+<header class="in">
+  <a href="#top"><img src="icon.png" alt="" width="36" height="36">Junk Monster</a>
+  <a href="https://github.com/rishitha-muddana/junkmonster">See it on GitHub</a>
+</header>
+
+<main id="top">
+<section class="hero in">
+  <h1>Feed your junk to a monster</h1>
+  <p>Junk Monster is a free game that finds duplicate files, big forgotten files and slow programs on your computer. You pick what the monsters eat.</p>
+  <div class="gets">
+    <a class="get" href="https://github.com/rishitha-muddana/junkmonster/releases/latest/download/JunkMonster.exe">Download for Windows</a>
+    <a class="get" href="https://github.com/rishitha-muddana/junkmonster/releases/latest/download/JunkMonster-Mac.zip">Download for Mac</a>
+    <a class="get plain" href="#developers">Install for developers</a>
+  </div>
+  <div class="stage"><canvas id="play" role="img" aria-label="A treasure chest monster made of letters"></canvas><ul id="junk"></ul></div>
+  <div class="said"><p id="said" aria-live="polite">It's hungry. Click a file to feed it.</p><button id="spit" type="button" hidden>Spit it back out</button></div>
+</section>
+
+<section class="watch bitten" id="video">
+  <svg viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="20" cy="-4" r="40"/><circle cx="79" cy="3" r="34"/><circle cx="152" cy="-1" r="52"/><circle cx="224" cy="-7" r="40"/><circle cx="283" cy="-8" r="34"/><circle cx="356" cy="0" r="52"/><circle cx="434" cy="4" r="46"/><circle cx="497" cy="-5" r="34"/><circle cx="556" cy="0" r="38"/><circle cx="625" cy="-4" r="46"/><circle cx="694" cy="5" r="40"/><circle cx="753" cy="-4" r="34"/><circle cx="814" cy="6" r="40"/><circle cx="873" cy="5" r="34"/><circle cx="940" cy="4" r="46"/><circle cx="1014" cy="-5" r="46"/><circle cx="1083" cy="-4" r="40"/><circle cx="1154" cy="2" r="46"/><circle cx="1228" cy="-7" r="46"/><circle cx="1295" cy="-3" r="38"/><circle cx="1370" cy="0" r="52"/><circle cx="1442" cy="-6" r="40"/><circle cx="1507" cy="-1" r="40"/><circle cx="1578" cy="-7" r="46"/><circle cx="1644" cy="5" r="38"/></svg>
+  <div class="in">
+    <h2>See it eat 6.1 GB</h2>
+    <p>What it is, why it exists and how it plays, in 52 seconds. It has sound.</p>
+    <video controls preload="none" poster="poster.jpg" playsinline src="junkmonster.mp4"></video>
+  </div>
+</section>
+
+<section class="three" aria-label="The three monsters">
+  <article id="ogre"><canvas data-monster="ogre" role="img" aria-label="An ogre with a fork"></canvas><h3>The ogre eats slow programs</h3><p>It shows the programs using the most memory. What you feed it gets closed, so your computer has room to breathe.</p></article>
+  <article id="chest"><canvas data-monster="chest" role="img" aria-label="A treasure chest with teeth"></canvas><h3>The chest eats duplicate files</h3><p>It finds exact copies, even when they have different names. It only eats the copies. The original always stays.</p></article>
+  <article id="dragon"><canvas data-monster="dragon" role="img" aria-label="A dragon on a pile of gold"></canvas><h3>The dragon eats your biggest files</h3><p>Old installers, forgotten videos, backups of backups. It shows where each one is and how old it is, so you can decide.</p></article>
+</section>
+
+<section class="how bitten" id="get">
+  <svg viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><linearGradient id="thirds" gradientUnits="userSpaceOnUse" x1="0" x2="1600"><stop offset=".3333" stop-color="#0f2214"/><stop offset=".3333" stop-color="#2c1a0a"/><stop offset=".6667" stop-color="#2c1a0a"/><stop offset=".6667" stop-color="#2e0e10"/></linearGradient><circle cx="20" cy="-4" r="40"/><circle cx="79" cy="3" r="34"/><circle cx="152" cy="-1" r="52"/><circle cx="224" cy="-7" r="40"/><circle cx="283" cy="-8" r="34"/><circle cx="356" cy="0" r="52"/><circle cx="434" cy="4" r="46"/><circle cx="497" cy="-5" r="34"/><circle cx="556" cy="0" r="38"/><circle cx="625" cy="-4" r="46"/><circle cx="694" cy="5" r="40"/><circle cx="753" cy="-4" r="34"/><circle cx="814" cy="6" r="40"/><circle cx="873" cy="5" r="34"/><circle cx="940" cy="4" r="46"/><circle cx="1014" cy="-5" r="46"/><circle cx="1083" cy="-4" r="40"/><circle cx="1154" cy="2" r="46"/><circle cx="1228" cy="-7" r="46"/><circle cx="1295" cy="-3" r="38"/><circle cx="1370" cy="0" r="52"/><circle cx="1442" cy="-6" r="40"/><circle cx="1507" cy="-1" r="40"/><circle cx="1578" cy="-7" r="46"/><circle cx="1644" cy="5" r="38"/></svg>
+  <div class="in">
+    <h2>Get your monster</h2>
+    <div class="ways">
+      <div id="windows"><h3>Windows</h3>
+        <a class="get" href="https://github.com/rishitha-muddana/junkmonster/releases/latest/download/JunkMonster.exe">Download for Windows</a>
+        <ol><li>Open <b>JunkMonster.exe</b>. There is nothing to install.</li><li>Windows may say it doesn't know this app. Click <b>More info</b>, then <b>Run anyway</b>.</li><li>Press <b>Enter</b> to look for junk, or <b>P</b> to practice with made-up files.</li></ol>
+        <p>Works on Windows 10 and 11. If Smart App Control is on, Windows blocks new apps like this one without a "Run anyway". Use the developer way instead.</p></div>
+      <div id="mac"><h3>Mac</h3>
+        <a class="get" href="https://github.com/rishitha-muddana/junkmonster/releases/latest/download/JunkMonster-Mac.zip">Download for Mac</a>
+        <ol><li>Open the zip, and drag <b>Junk Monster</b> to your Applications folder.</li><li>Open it. Your Mac will say it can't check it. Click <b>Done</b>.</li><li>Go to <b>System Settings</b>, then <b>Privacy &amp; Security</b>, and click <b>Open Anyway</b>. You do this once.</li><li>Allow it to look into your folders when your Mac asks.</li></ol>
+        <p>Works on macOS 11 and newer, with an Apple or Intel chip.</p></div>
+      <div id="developers"><h3>Developers</h3>
+        <p style="margin-top:0">Try it without installing anything:</p>
+        <div class="copy"><code>npx --allow-git=root github:rishitha-muddana/junkmonster</code><button type="button">Copy</button></div>
+        <p>Or keep it:</p>
+        <div class="copy"><code>npm install -g --allow-git=root github:rishitha-muddana/junkmonster</code><button type="button">Copy</button></div>
+        <p>Then type <code>junkmonster</code>, or <code>junkmonster ~/Downloads</code> for one folder.</p>
+        <p>Needs Node.js 18 or newer and git. Works on Linux too. Newer versions of npm only install from GitHub with <code>--allow-git=root</code>.</p></div>
+    </div>
+  </div>
+</section>
+
+<section class="safe">
+  <div class="in">
+    <h2>These monsters have manners</h2>
+    <ul>
+      <li>They ask before every bite. Nothing happens without your yes.</li>
+      <li>Files go to your trash, never further. Press U and the monster spits a file back out to where it was.</li>
+      <li>Before the chest eats a copy, it compares it with the original once more, byte by byte.</li>
+      <li>Programs are asked to close, like when you click the X. They are never forced, so they can still ask you to save.</li>
+      <li>They leave code projects, app folders, photo libraries and hidden files alone.</li>
+      <li>Nothing leaves your computer. The game never goes online.</li>
+    </ul>
+  </div>
+</section>
+</main>
+<footer class="in">Made by <a href="https://github.com/rishitha-muddana">Rishitha Muddana</a>. Free and open source, with the MIT license.</footer>
+
+<script type="module">
+import { monsters } from './src/monsters.js';
+import { view, tint, mouthAt, WIDTH_PER_ROW } from './src/render.js';
+import { size } from './src/words.js';
+
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const css = (c) => `rgb(${c.map(Math.round)})`;
+const FONT = 'Monster', NAMES = [
+  ['photos (1).zip', 671], ['windows.iso', 5500], ['final_final_v2.docx', 24], ['movie.mov', 954], ['setup-old.exe', 100], ['backup copy.zip', 1600], ['IMG_2041 (2).jpg', 12], ['holiday-2024.mp4', 4000],
+];
+const COLORS = ['--gold', '--dragon', '--ogre', '--chest'];
+
+/** Fits a canvas to its place on the page. */
+function fit(canvas) {
+  const box = canvas.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1), w = Math.round(box.width * dpr), h = Math.round(box.height * dpr);
+  if (canvas.width !== w || canvas.height !== h) Object.assign(canvas, { width: w, height: h });
+  const ctx = canvas.getContext('2d');
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  ctx.clearRect(0, 0, box.width, box.height);
+  return { ctx, w: box.width, h: box.height };
+}
+function drawMonster(ctx, name, { cx, cy, rows, cell, angle, mood, dim = 1 }) {
+  const m = monsters[name], cols = Math.round(rows * WIDTH_PER_ROW), left = cx - (cols * cell) / 2, top = cy - rows * cell;
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.font = `${cell / 0.6}px ${FONT}`;
+  for (const { x, y, char, part, light } of view(m, cols, rows, { angle, mood })) {
+    const color = m.colors[part] || m.colors[0], X = left + x * cell, Y = top + y * cell * 2;
+    if (light > 0.45) {
+      ctx.fillStyle = css(tint(color, (light * 0.5 - 0.08) * dim));
+      ctx.fillRect(X - 0.2, Y - 0.2, cell + 0.4, cell * 2 + 0.4);
+    }
+    ctx.fillStyle = css(tint(color, (0.35 + light * 0.8) * dim));
+    ctx.fillText(char, X + cell / 2, Y + cell * 1.08);
+  }
+  const at = mouthAt(m, cols, rows, angle);
+  return { x: left + at.x * cell, y: top + at.y * cell * 2 };
+}
+
+// -- feeding the one at the top -------------------------------------------------
+const canvas = document.getElementById('play'), list = document.getElementById('junk'), said = document.getElementById('said'), spit = document.getElementById('spit');
+const total = NAMES.reduce((n, [, mb]) => n + mb, 0), eaten = [], flights = [], crumbs = [];
+const state = { angle: 0, look: null, mouth: 0, belly: 0, chewing: 0, near: false };
+const wide = matchMedia('(min-width: 52.01rem)');
+
+NAMES.forEach(([name, mb], i) => {
+  const li = document.createElement('li'), button = document.createElement('button');
+  button.type = 'button';
+  button.style.setProperty('--c', `var(${COLORS[i % 4]})`);
+  button.append(name);
+  button.append(Object.assign(document.createElement('span'), { textContent: size(mb * 1e6) }));
+  button.onpointerenter = button.onfocus = () => (state.near = button);
+  button.onpointerleave = button.onblur = () => (state.near = false);
+  button.onclick = () => feed(button, name, mb);
+  const row = Math.floor(i / 2);
+  li.style.cssText = `${i % 2 ? 'right' : 'left'}:${[3, 0, 5, 1][row]}%;top:${8 + row * 22}%`;
+  li.append(button);
+  list.append(li);
+});
+const sum = () => eaten.reduce((n, e) => n + e.mb, 0);
+const place = (el) => { const a = el.getBoundingClientRect(), b = canvas.getBoundingClientRect(); return { x: a.left - b.left + 11, y: a.top - b.top + 20 }; };
+
+function feed(button, name, mb) {
+  flights.push({ name, from: place(button), color: getComputedStyle(button).color, t: 0, mb, inwards: true });
+  button.hidden = true;
+  state.near = false;
+  eaten.push({ button, name, mb });
+  const left = NAMES.length - eaten.length;
+  said.textContent = left ? `Nom nom. ${name} is eaten. That's ${size(sum() * 1e6)} so far.` : `It ate all ${size(sum() * 1e6)} and fell asleep. Now get your own monster.`;
+  spit.hidden = false;
+}
+spit.onclick = () => {
+  const { button, name, mb } = eaten.pop();
+  flights.push({ name, from: place(button), color: getComputedStyle(button).color, t: 0, mb, inwards: false, button });
+  said.textContent = `Bleh! ${name} is back.`;
+  spit.hidden = !eaten.length;
+};
+addEventListener('pointermove', (e) => {
+  const box = canvas.getBoundingClientRect();
+  state.look = e.clientY < box.bottom + 80 ? Math.max(-0.7, Math.min(0.7, (e.clientX - box.left - box.width / 2) / 600)) : null;
+});
+
+const BITE = 0.5, GAP = 0.03;
+function play(time, dt) {
+  const { ctx, w, h } = fit(canvas), rows = wide.matches ? 32 : 26, cell = Math.min(h / rows / 1.72, w / rows / 1.45);
+  const ease = (from, to, k) => from + (to - from) * (calm ? 1 : Math.min(1, dt * k)), full = eaten.length === NAMES.length && !flights.length && !state.chewing;
+  const flying = flights.find((f) => f.inwards) || flights[0];
+  const turn = flying ? (flying.from.x > w / 2 ? 0.45 : -0.45) : state.near && wide.matches ? (place(state.near).x > w / 2 ? 0.45 : -0.45) : state.look ?? (calm ? 0 : Math.sin(time * 0.7) * 0.4);
+  state.chewing = Math.max(0, state.chewing - dt);
+  state.angle = ease(state.angle, full ? 0 : turn, 5);
+  state.mouth = ease(state.mouth, state.chewing ? (calm ? 0 : 0.5 + 0.5 * Math.sin(time * 24)) : flights.length || state.near ? 1 : 0.1, state.chewing ? 30 : 10);
+  state.belly = ease(state.belly, sum() / total, 3);
+  const mouth = drawMonster(ctx, 'chest', { cx: w / 2, cy: h * 0.47, rows, cell, angle: state.angle, dim: full ? 0.6 : 1, mood: { time: calm ? 0 : time * (full ? 0.4 : 1), mouth: state.mouth, belly: state.belly } });
+  for (const f of [...flights]) {
+    f.t += calm ? 9 : dt;
+    ctx.font = `16px ${FONT}`;
+    [...f.name].forEach((char, i) => {
+      const t = (f.t - i * GAP) / BITE;
+      if (t <= 0 || t >= 1) return;
+      const s = t * t * (3 - 2 * t), k = f.inwards ? s : 1 - s;
+      ctx.save();
+      ctx.translate(f.from.x + i * 9.6 + (mouth.x - f.from.x - i * 9.6) * k, f.from.y + (mouth.y - f.from.y) * k - Math.sin(t * Math.PI) * 70);
+      ctx.rotate(k * (i % 2 ? 3 : -3));
+      ctx.scale(1.25 - k * 0.6, 1.25 - k * 0.6);
+      ctx.fillStyle = f.color;
+      ctx.fillText(char, 0, 0);
+      ctx.restore();
+    });
+    if (f.t > BITE + f.name.length * GAP) {
+      flights.splice(flights.indexOf(f), 1);
+      if (f.inwards) state.chewing = calm ? 0 : 0.8;
+      else f.button.hidden = false;
+    }
+  }
+  if (state.chewing && Math.random() < 0.6) crumbs.push({ x: mouth.x, y: mouth.y + 8, vx: (Math.random() - 0.5) * 240, vy: -60 - Math.random() * 120, char: '.*,o'[Math.floor(Math.random() * 4)] });
+  ctx.fillStyle = '#ffd36b';
+  ctx.font = `18px ${FONT}`;
+  for (const c of [...crumbs]) {
+    c.vy += 700 * dt; c.x += c.vx * dt; c.y += c.vy * dt;
+    if (c.y > h) crumbs.splice(crumbs.indexOf(c), 1);
+    else ctx.fillText(c.char, c.x, c.y);
+  }
+  if (full) for (let i = 0; i < 3; i++) {
+    const k = calm ? (i + 1) / 4 : (time * 0.4 + i / 3) % 1;
+    ctx.globalAlpha = Math.sin(k * Math.PI);
+    ctx.font = `${18 + k * 20}px ${FONT}`;
+    ctx.fillStyle = '#f5efe2';
+    ctx.fillText('z', w / 2 + 90 + k * 60, h * 0.24 - k * 70);
+    ctx.globalAlpha = 1;
+  }
+}
+
+// -- the three below --------------------------------------------------------------
+const others = [...document.querySelectorAll('[data-monster]')], seen = new Set();
+const watcher = new IntersectionObserver((all) => all.forEach((e) => (e.isIntersecting ? seen.add(e.target) : seen.delete(e.target))));
+[canvas, ...others].forEach((c) => watcher.observe(c));
+function still(c, time) {
+  const { ctx, w, h } = fit(c), rows = 30;
+  drawMonster(ctx, c.dataset.monster, { cx: w / 2, cy: h * 0.52, rows, cell: w / rows / 1.88, angle: calm ? -0.3 : Math.sin(time * 0.8 + others.indexOf(c)) * 0.5, mood: { time: calm ? 0 : time, mouth: calm ? 0.2 : 0.5 + 0.5 * Math.sin(time * 2 + others.indexOf(c) * 2), belly: 0.4 } });
+}
+
+await document.fonts.load(`20px ${FONT}`);
+let last = performance.now(), wait = 0;
+function frame(now) {
+  if (now >= wait) {
+    const dt = Math.min(0.1, (now - last) / 1000);
+    last = now;
+    if (seen.has(canvas)) play(now / 1000, dt);
+    others.forEach((c) => seen.has(c) && still(c, now / 1000));
+    wait = now + (flights.length || crumbs.length ? 1000 / 40 : 1000 / 20);
+  }
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+
+document.querySelectorAll('.copy').forEach((row) => {
+  const button = row.querySelector('button'), code = row.querySelector('code');
+  button.setAttribute('aria-label', `Copy ${code.textContent}`);
+  button.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code.textContent);
+      button.textContent = 'Copied';
+    } catch {
+      getSelection().selectAllChildren(code);
+      button.textContent = 'Selected';
+    }
+    setTimeout(() => (button.textContent = 'Copy'), 1500);
+  };
+});
+</script>
+</body>
+</html>
