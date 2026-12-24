@@ -1,7 +1,7 @@
 name: Release
 
-# Pushing a tag like v1.0.0 builds the downloads, tries them, and puts them on
-# the Releases page. Running it by hand only builds and tries them.
+# A new release or tag like v1.0.0 builds the downloads, tries them, and puts them
+# on the Releases page. Running it by hand only builds and tries them.
 on:
   push:
     tags: ['v*']
@@ -75,6 +75,8 @@ jobs:
       - uses: actions/download-artifact@v5
         with:
           merge-multiple: true
-      - run: gh release create "$GITHUB_REF_NAME" JunkMonster.exe JunkMonster-Mac.zip --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+      - run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+          gh release upload "$GITHUB_REF_NAME" JunkMonster.exe JunkMonster-Mac.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
