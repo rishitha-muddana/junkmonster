@@ -1,5 +1,5 @@
 // Moves one file to the trash, and takes it back out. Nothing here deletes a file for good.
-import { existsSync } from 'node:fs';
+import { existsSync, realpathSync } from 'node:fs';
 import { lstat, mkdir, open, readFile, readdir, rename, unlink } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, dirname, extname, isAbsolute, join, parse, relative } from 'node:path';
@@ -29,6 +29,7 @@ export async function putBack({ path, now, note }) {
 }
 
 async function onWindows(path) {
+  const whole = realpathSync.native(path); // C:\Users\RISHIT~1 is C:\Users\rishitha, and the bin knows only the second
   // Network drives and memory sticks have no Recycle Bin, so Windows would delete the
   // file for good. AllDialogs makes Windows warn about anything too big for the bin.
   const script = `
@@ -44,7 +45,7 @@ async function onWindows(path) {
     if (/OperationCanceled|cancel/i.test(error.said)) throw new Error('you cancelled it');
     throw new Error("Windows wouldn't move it. It may be open in another program");
   }
-  return (await inRecycleBin(path)) || {};
+  return (await inRecycleBin(path, whole)) || {};
 }
 
 /** Reads a Recycle Bin note: when the file was thrown away, and where it was. */
@@ -55,14 +56,14 @@ export function readBinNote(data) {
 }
 
 /** In the bin, $Rabc.zip is a file and $Iabc.zip is the note about it. */
-async function inRecycleBin(path, bin = join(parse(path).root, '$Recycle.Bin')) {
+async function inRecycleBin(path, whole, bin = join(parse(path).root, '$Recycle.Bin')) {
   let newest = null;
   for (const owner of await readdir(bin).catch(() => []))
     for (const name of await readdir(join(bin, owner)).catch(() => [])) {
       if (!name.startsWith('$I')) continue;
       try {
         const note = join(bin, owner, name), found = readBinNote(await readFile(note)), now = join(bin, owner, `$R${name.slice(2)}`);
-        if (found.path.toLowerCase() === path.toLowerCase() && existsSync(now) && !(newest?.when > found.when)) newest = { when: found.when, now, note };
+        if ([path, whole].some((p) => p.toLowerCase() === found.path.toLowerCase()) && existsSync(now) && !(newest?.when > found.when)) newest = { when: found.when, now, note };
       } catch {} // someone else's, or not a note
     }
   return newest && { now: newest.now, note: newest.note };
@@ -81,9 +82,9 @@ async function onMac(path) {
 
 async function macPutBack(now, path) {
   try {
-    await finder(['set back to move (POSIX file (item 1 of argv) as alias) to folder (POSIX file (item 2 of argv) as alias)', 'if name of back is not item 3 of argv then set name of back to item 3 of argv'], [now, dirname(path), basename(path)]);
+    await finder(['set moved to move (POSIX file (item 1 of argv) as alias) to folder (POSIX file (item 2 of argv) as alias)', 'if name of moved is not item 3 of argv then set name of moved to item 3 of argv'], [now, dirname(path), basename(path)]);
   } catch {
-    throw new Error("your Mac wouldn't move it back");
+    if (!existsSync(path)) throw new Error("your Mac wouldn't move it back");
   }
 }
 
