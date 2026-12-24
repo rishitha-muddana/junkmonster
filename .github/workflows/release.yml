@@ -1,0 +1,80 @@
+name: Release
+
+# Pushing a tag like v1.0.0 builds the downloads, tries them, and puts them on
+# the Releases page. Running it by hand only builds and tries them.
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  NODE: 22.24.0 # the Node.js that goes inside the downloads
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE }}
+      - run: npm ci
+      - run: npm run build:windows
+      - name: Try it
+        shell: bash
+        run: |
+          mkdir junk && head -c 300000 /dev/urandom > junk/a.zip && cp junk/a.zip "junk/a (1).zip" && touch -d '1 hour ago' junk/*
+          test "$(dist/JunkMonster.exe --version)" = "$(node -p "require('./package.json').version")"
+          dist/JunkMonster.exe --list junk | tee list.txt
+          grep -q 'a (1).zip' list.txt
+      - uses: actions/upload-artifact@v5
+        with:
+          name: windows
+          path: dist/JunkMonster.exe
+
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: ${{ env.NODE }}
+      - run: npm ci
+      - name: Get Node.js for both kinds of Mac
+        run: |
+          for chip in arm64 x64; do curl -fsSO "https://nodejs.org/dist/v$NODE/node-v$NODE-darwin-$chip.tar.gz"; done
+          curl -fsS "https://nodejs.org/dist/v$NODE/SHASUMS256.txt" | grep -E 'darwin-(arm64|x64).tar.gz' | shasum -a 256 -c
+          for chip in arm64 x64; do tar -xzf "node-v$NODE-darwin-$chip.tar.gz"; done
+      - run: npm run build:mac
+        env:
+          NODE_ARM64: node-v${{ env.NODE }}-darwin-arm64/bin/node
+          NODE_X64: node-v${{ env.NODE }}-darwin-x64/bin/node
+      - name: Try it
+        run: |
+          mkdir junk && head -c 300000 /dev/urandom > junk/a.zip && cp junk/a.zip "junk/a (1).zip" && touch -t 202601010000 junk/*
+          app="dist/Junk Monster.app/Contents/Resources"
+          test "$("$app/node-arm64" "$app/junkmonster.cjs" --version)" = "$(node -p "require('./package.json').version")"
+          "$app/node-arm64" "$app/junkmonster.cjs" --list junk | tee list.txt
+          grep -q 'a (1).zip' list.txt
+      - uses: actions/upload-artifact@v5
+        with:
+          name: mac
+          path: dist/JunkMonster-Mac.zip
+
+  publish:
+    if: github.ref_type == 'tag'
+    needs: [windows, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v5
+        with:
+          merge-multiple: true
+      - run: gh release create "$GITHUB_REF_NAME" JunkMonster.exe JunkMonster-Mac.zip --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}
