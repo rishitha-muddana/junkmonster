@@ -1,0 +1,76 @@
+name: Try
+on:
+  push:
+    branches: [try]
+permissions:
+  contents: read
+jobs:
+  mac:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22.24.0 }
+      - name: Finder
+        if: always()
+        run: |
+          sw_vers; d="$HOME/Documents/try é"; mkdir -p "$d"; t=$(node -p 'require("os").tmpdir()'); mkdir -p "$t/x"
+          for f in "$d" "$t/x"; do
+            echo "== $f"; echo hi > "$f/practice é (1).zip"
+            now=$(osascript -e 'on run argv' -e 'tell application "Finder"' -e 'set thrown to delete (POSIX file (item 1 of argv) as alias)' -e 'return POSIX path of (thrown as alias)' -e 'end tell' -e 'end run' "$f/practice é (1).zip") || true
+            echo "now: $now"; ls -la "$now" || true
+            echo "-- first way"; osascript -e 'on run argv' -e 'tell application "Finder"' -e 'set back to move (POSIX file (item 1 of argv) as alias) to folder (POSIX file (item 2 of argv) as alias)' -e 'return name of back' -e 'end tell' -e 'end run' "$now" "$f" || true
+            ls "$f"
+            echo "-- second way"; osascript -e 'on run argv' -e 'set f to POSIX file (item 1 of argv) as alias' -e 'set d to POSIX file (item 2 of argv) as alias' -e 'tell application "Finder"' -e 'set back to move f to d' -e 'if name of back is not item 3 of argv then set name of back to item 3 of argv' -e 'return name of back' -e 'end tell' -e 'end run' "$now" "$f" "practice é (1).zip" || true
+            ls "$f"
+          done
+      - run: npm ci
+      - run: |
+          for chip in arm64 x64; do curl -fsSO "https://nodejs.org/dist/v22.24.0/node-v22.24.0-darwin-$chip.tar.gz"; tar -xzf "node-v22.24.0-darwin-$chip.tar.gz"; done
+          NODE_ARM64=node-v22.24.0-darwin-arm64/bin/node NODE_X64=node-v22.24.0-darwin-x64/bin/node npm run build:mac
+          mkdir u && ditto -x -k dist/JunkMonster-Mac.zip u && codesign --verify --strict -v "u/Junk Monster.app"; spctl -a -vv "u/Junk Monster.app" || true; ls -la dist
+          open "u/Junk Monster.app"; sleep 12; ps ax -o command | grep -i junkmonster | grep -v grep || true
+          mkdir pics; screencapture -x pics/mac1.png || true
+          osascript -e 'tell application "System Events" to keystroke "p"' || true; sleep 5; screencapture -x pics/mac2.png || true
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: mac-pics, path: pics }
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with: { node-version: 22.24.0 }
+      - name: Bin
+        if: always()
+        shell: bash
+        run: |
+          cat > bin.mjs <<'X'
+          import { moveToTrash, putBack, readBinNote } from './src/trash.js';
+          import { mkdirSync, writeFileSync, realpathSync, readdirSync, readFileSync, existsSync } from 'node:fs';
+          import { tmpdir, homedir } from 'node:os';
+          import { join } from 'node:path';
+          for (const root of [tmpdir(), join(homedir(), 'Documents')]) {
+            const dir = join(root, 'try é'); mkdirSync(dir, { recursive: true });
+            const path = join(dir, 'practice é (1).zip'); writeFileSync(path, 'hi');
+            console.log(path, '|', realpathSync.native(path));
+            const r = await moveToTrash(path); console.log(r);
+            if (r.now) { await putBack(r); console.log('back', existsSync(path)); }
+          }
+          for (const drive of ['C:\\', 'D:\\']) for (const o of existsSync(drive + '$Recycle.Bin') ? readdirSync(drive + '$Recycle.Bin') : []) { let l; try { l = readdirSync(join(drive, '$Recycle.Bin', o)); } catch (e) { l = [e.code]; } console.log(drive, o, l); for (const n of l) if (n.startsWith('$I')) console.log(readBinNote(readFileSync(join(drive, '$Recycle.Bin', o, n)))); }
+          X
+          node bin.mjs
+      - run: npm ci
+      - run: npm run build:windows
+      - name: Pictures
+        shell: powershell
+        run: |
+          mkdir pics | Out-Null
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          function Shot($n) { $b=[System.Windows.Forms.Screen]::PrimaryScreen.Bounds; $i=New-Object System.Drawing.Bitmap $b.Width,$b.Height; $g=[System.Drawing.Graphics]::FromImage($i); $g.CopyFromScreen(0,0,0,0,$i.Size); $i.Save("$PWD\pics\$n.png") }
+          $p = Start-Process dist\JunkMonster.exe -PassThru; Start-Sleep 7; Shot win1
+          $w = New-Object -ComObject WScript.Shell; $w.AppActivate($p.Id); $w.SendKeys('p'); Start-Sleep 4; $w.SendKeys('2'); Start-Sleep 1; $w.SendKeys('f'); Start-Sleep 1; Shot win2; $w.SendKeys('y'); Start-Sleep -Milliseconds 900; Shot win3; Start-Sleep 3; Shot win4; $w.SendKeys('q'); Start-Sleep 2; Shot win5
+          "still running: $(-not $p.HasExited)"
+      - uses: actions/upload-artifact@v5
+        if: always()
+        with: { name: win-pics, path: pics }
