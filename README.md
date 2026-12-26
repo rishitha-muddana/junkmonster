@@ -17,13 +17,15 @@
   <img src="docs/demo.gif" width="800" alt="The chest eats a duplicate file, then the dragon eats a 5.5 GB file and spits it back out">
 </div>
 
+## See it in 52 seconds
+
+https://github.com/user-attachments/assets/ba4ff079-2400-4b07-aff5-812753cad84a
+
+It has sound. If the video doesn't show here, [watch it on the page](https://rishitha-muddana.github.io/junkmonster/#video).
+
 ## Why
 
 Computers fill up with copies, old installers and huge files nobody remembers. Cleaning that up is boring, so it rarely happens. Junk Monster turns it into a small game: you look at what each file is, and you decide whether a monster gets to eat it.
-
-[![Watch the 52 second video](site/poster.jpg)](https://rishitha-muddana.github.io/junkmonster/#video)
-
-<p align="center"><a href="https://rishitha-muddana.github.io/junkmonster/#video">Watch the 52 second video</a></p>
 
 ## The monsters
 
