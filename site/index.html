@@ -21,7 +21,7 @@ body { background: var(--night); color: var(--cream); font: 440 1.125rem/1.55 Re
 a { color: inherit; text-underline-offset: .2em; }
 code, kbd, .mono { font-family: Recursive, ui-monospace, monospace; font-variation-settings: "MONO" 1, "CASL" 1, "CRSV" 0; }
 h1, h2, h3 { font-weight: 620; line-height: 1.08; letter-spacing: -.015em; text-wrap: balance; }
-h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); }
+h2 { font-size: clamp(2rem, 4.6vw, 3.4rem); scroll-margin-top: 1.5rem; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; border-radius: 6px; }
 .in { width: min(100% - 2.5rem, 70rem); margin-inline: auto; }
 
@@ -120,12 +120,12 @@ footer { padding-block: 2rem 3rem; color: var(--soft); }
   <div class="said"><p id="said" aria-live="polite">It's hungry. Click a file to feed it.</p><button id="spit" type="button" hidden>Spit it back out</button></div>
 </section>
 
-<section class="watch bitten" id="video">
+<section class="watch bitten">
   <svg viewBox="0 0 1600 60" preserveAspectRatio="none" aria-hidden="true"><circle cx="20" cy="-4" r="40"/><circle cx="79" cy="3" r="34"/><circle cx="152" cy="-1" r="52"/><circle cx="224" cy="-7" r="40"/><circle cx="283" cy="-8" r="34"/><circle cx="356" cy="0" r="52"/><circle cx="434" cy="4" r="46"/><circle cx="497" cy="-5" r="34"/><circle cx="556" cy="0" r="38"/><circle cx="625" cy="-4" r="46"/><circle cx="694" cy="5" r="40"/><circle cx="753" cy="-4" r="34"/><circle cx="814" cy="6" r="40"/><circle cx="873" cy="5" r="34"/><circle cx="940" cy="4" r="46"/><circle cx="1014" cy="-5" r="46"/><circle cx="1083" cy="-4" r="40"/><circle cx="1154" cy="2" r="46"/><circle cx="1228" cy="-7" r="46"/><circle cx="1295" cy="-3" r="38"/><circle cx="1370" cy="0" r="52"/><circle cx="1442" cy="-6" r="40"/><circle cx="1507" cy="-1" r="40"/><circle cx="1578" cy="-7" r="46"/><circle cx="1644" cy="5" r="38"/></svg>
   <div class="in">
-    <h2>See it eat 6.1 GB</h2>
+    <h2 id="video">See it eat 6.1 GB</h2>
     <p>What it is, why it exists and how it plays, in 52 seconds. It has sound.</p>
-    <video controls preload="none" poster="poster.jpg" playsinline src="junkmonster.mp4"></video>
+    <video controls preload="metadata" poster="poster.jpg" playsinline src="junkmonster.mp4"></video>
   </div>
 </section>
 
@@ -234,6 +234,8 @@ NAMES.forEach(([name, mb], i) => {
   li.append(button);
   list.append(li);
 });
+// The files above take up room, so go to the linked part again now that they are here
+if (location.hash) document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' });
 const sum = () => eaten.reduce((n, e) => n + e.mb, 0);
 const place = (el) => { const a = el.getBoundingClientRect(), b = canvas.getBoundingClientRect(); return { x: a.left - b.left + 11, y: a.top - b.top + 20 }; };
 
