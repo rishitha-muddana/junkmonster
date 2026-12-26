@@ -259,6 +259,25 @@ test('every size of window draws, in every room and state', async () => {
   assert.equal(plain('nice\x1b[2J\x1b]0;title\x07\u202e.zip'), 'nice.zip');
 });
 
+test('a huge number of files of the same size never freezes it', async () => {
+  const same = (size, count) => Array.from({ length: count }, (_, i) => ({ path: join(base, `none${size}`, `${i}`), root: base, size, mtimeMs: 1, dev: 1, ino: size + i }));
+  let longest = 0, last = performance.now();
+  const watch = setInterval(() => ((longest = Math.max(longest, performance.now() - last)), (last = performance.now())), 5);
+  assert.deepEqual(await findCopies(same(200_000, 60_000)), []);
+  clearInterval(watch);
+  assert.ok(longest < 2000, `it stood still for ${Math.round(longest)} ms`);
+});
+
+test('reads no more files than it needs to fill the menu', async () => {
+  const root = folder({ 'a.bin': 'a', 'b/a.bin': 'a' });
+  for (const name of ['big.bin', 'b/big.bin']) writeFileSync(join(root, name), 'x'.repeat(300_000));
+  for (const name of ['big.bin', 'b/big.bin']) utimesSync(join(root, name), new Date(0), new Date(0));
+  const read = new Set(), { files } = await scan([root]);
+  const copies = await findCopies(files, { most: 1, progress: (file) => read.add(file.size) });
+  assert.deepEqual([copies.length, copies[0].file.size, [...read]], [1, 300_000, [300_000]]);
+  assert.equal((await findCopies(files)).length, 2);
+});
+
 test('says so when it may not look into a folder', async () => {
   const doing = { ...(await real()), ...quiet, scan: async () => ({ files: [], unread: 2 }) };
   const { rooms } = makeRooms([base], { doing });

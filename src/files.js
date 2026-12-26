@@ -82,10 +82,9 @@ export async function unchanged(file) {
   }
 }
 
-async function hash(path, size, whole, stop) {
+async function hash(path, size, whole, stop, buffer) {
   const sum = createHash('sha256'), handle = await open(path, 'r');
   try {
-    const buffer = Buffer.allocUnsafe(CHUNK);
     if (!whole) {
       for (const at of new Set([0, Math.max(0, size - 65536)])) {
         const { bytesRead } = await handle.read(buffer, 0, 65536, at);
@@ -140,16 +139,21 @@ export const pickOriginal = (group) =>
 
 const groupBy = (list, key) => {
   const groups = new Map();
-  for (const item of list) groups.set(key(item), [...(groups.get(key(item)) || []), item]);
+  for (const item of list) {
+    const group = groups.get(key(item));
+    if (group) group.push(item);
+    else groups.set(key(item), [item]);
+  }
   return [...groups.values()].filter((g) => g.length > 1);
 };
 
-/** Every extra copy, biggest first, with the original that stays. */
-export async function findCopies(files, { stop = { now: false }, progress = () => {} } = {}) {
-  const found = [];
+/** The extra copies, biggest first, with the original that stays. Stops reading once it has `most` of them. */
+export async function findCopies(files, { stop = { now: false }, progress = () => {}, most = Infinity } = {}) {
+  const found = [], buffer = Buffer.allocUnsafe(CHUNK);
   // Two names for one file on disk are not two copies.
   const seen = new Set(), separate = files.filter((f) => !seen.has(`${f.dev}:${f.ino}`) && seen.add(`${f.dev}:${f.ino}`));
-  for (const sameSize of groupBy(separate, (f) => f.size)) {
+  for (const sameSize of groupBy(separate, (f) => f.size).sort((a, b) => b[0].size - a[0].size)) {
+    if (found.length >= most) break; // the rest are smaller
     let groups = [sameSize];
     for (const whole of [false, true]) {
       const next = [];
@@ -159,10 +163,10 @@ export async function findCopies(files, { stop = { now: false }, progress = () =
           if (stop.now) return [];
           progress(file);
           try {
-            sums.push({ file, sum: await hash(file.path, file.size, whole, stop) });
+            sums.push({ file, sum: await hash(file.path, file.size, whole, stop, buffer) });
           } catch {} // gone, or not ours to read
         }
-        next.push(...groupBy(sums, (s) => s.sum).map((g) => g.map((s) => s.file)));
+        for (const same of groupBy(sums, (s) => s.sum)) next.push(same.map((s) => s.file));
       }
       groups = next;
     }
@@ -171,7 +175,7 @@ export async function findCopies(files, { stop = { now: false }, progress = () =
       for (const file of group) if (file !== original) found.push({ file, original });
     }
   }
-  return found.sort((a, b) => b.file.size - a.file.size);
+  return found;
 }
 
 export const findBiggest = (files) => files.filter((f) => f.size >= SMALLEST_BIG).sort((a, b) => b.size - a.size);

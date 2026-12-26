@@ -69,7 +69,7 @@ export function makeRooms(folders, { doing = REAL } = {}) {
     ask: (item) => `This copy goes to the trash. ${short(item.original.path, item.original.root)} stays.${cloud(item.file.path)}`,
     status: () => (looked ? `Comparing files, ${looked.toLocaleString('en')} so far` : ''),
     async load() {
-      const found = await doing.findCopies((await looking).files, { stop });
+      const found = await doing.findCopies((await looking).files, { stop, most: MOST });
       return found.slice(0, MOST).map(({ file, original }) => ({
         name: basename(file.path), size: file.size, file, original,
         detail: `In ${short(dirname(file.path), file.root)}. Same as ${short(original.path, original.root)}`,
