@@ -19,7 +19,7 @@
 
 ## See it in 52 seconds
 
-https://github.com/user-attachments/assets/ba4ff079-2400-4b07-aff5-812753cad84a
+https://github.com/user-attachments/assets/f51136a2-3cb0-46ba-98ce-f9ad9b7ccb33
 
 It has sound. If the video doesn't show here, [watch it on the page](https://rishitha-muddana.github.io/junkmonster/#video).
 
