@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
+import { EventEmitter } from 'node:events';
 import { existsSync, linkSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, renameSync, symlinkSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, dirname, join } from 'node:path';
@@ -276,6 +277,29 @@ test('reads no more files than it needs to fill the menu', async () => {
   const copies = await findCopies(files, { most: 1, progress: (file) => read.add(file.size) });
   assert.deepEqual([copies.length, copies[0].file.size, [...read]], [1, 300_000, [300_000]]);
   assert.equal((await findCopies(files)).length, 2);
+});
+
+test('stops drawing when nobody plays, and wakes up on a key', async (t) => {
+  const out = Object.assign(new EventEmitter(), { columns: 100, rows: 40, writes: 0, write() { this.writes++; } });
+  const input = Object.assign(new EventEmitter(), { resume() {}, pause() {} }), pause = (ms) => new Promise((done) => setTimeout(done, ms));
+  const start = new Start({ out, rest: 200 }), choice = start.play(input);
+  t.after(() => start.leave('quit'));
+  await pause(1500);
+  assert.ok(start.resting);
+  const before = out.writes;
+  await pause(400);
+  assert.equal(out.writes, before);
+  input.emit('data', Buffer.from('x'));
+  assert.ok(!start.resting && out.writes > before);
+  await pause(1500);
+  out.emit('resize');
+  assert.ok(!start.resting);
+  input.emit('data', Buffer.from('q'));
+  assert.equal(await choice, 'quit');
+
+  // Not while it is still looking
+  const game = new Game({ rooms: [{ monster: 'chest', items: new Promise(() => {}) }], out });
+  assert.ok(game.working);
 });
 
 test('says so when it may not look into a folder', async () => {

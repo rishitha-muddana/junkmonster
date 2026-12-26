@@ -84,7 +84,7 @@ export class Start extends Screen {
     let y = 1;
     if (height >= 9) {
       const width = Math.round(height * WIDTH_PER_ROW), bite = (this.time * 0.45) % 1;
-      this.actor.draw(canvas, Math.floor((canvas.width - width) / 2), 0, height, { time: this.time, dt, still: this.still, open: bite > 0.7 ? 1 : 0 });
+      this.actor.draw(canvas, Math.floor((canvas.width - width) / 2), 0, height, { time: this.time, dt, still: this.still, asleep: this.resting, open: bite > 0.7 && !this.resting ? 1 : 0 });
       y = height;
     }
     for (const [text, color, bold] of lines) {
@@ -120,6 +120,9 @@ export class Game extends Screen {
   }
   get lively() {
     return this.room.flying.length > 0 || this.room.actor.chewing > 0;
+  }
+  get working() {
+    return this.rooms.some((room) => !room.list || room.list.some((item) => item.state === 'busy'));
   }
 
   // -- playing ----------------------------------------------------------------
@@ -270,7 +273,7 @@ export class Game extends Screen {
     const asleep = !!list && list.every((i) => i.state && i.state !== 'busy') && !room.flying.length && !actor.chewing;
     canvas.put(left + 2, top + height, '─'.repeat(Math.max(0, width - 4)), DIM);
     actor.draw(canvas, left, top, height, {
-      time: this.time, dt, still: this.still, asleep, belly: total ? Math.min(1, room.swallowed / total) : 0,
+      time: this.time, dt, still: this.still, asleep: asleep || this.resting, belly: total ? Math.min(1, room.swallowed / total) : 0,
       open: room.flying.length || this.question ? 1 : 0, facing: room.flying.length || this.question ? 0.45 : null,
     });
 

@@ -107,6 +107,7 @@ junkmonster --still         # no movement
 - **A copy is checked again right before it goes.** If the original is gone or differs by a single byte, the copy stays.
 - **Programs are never forced to close.** They can still ask you to save your work.
 - **It stays away from things that belong together:** code projects, app folders, photo libraries, hidden files, files that exist only in the cloud, and files changed in the last two minutes.
+- **It rests when you don't play.** After a minute without a key the monster falls asleep, and the game does no work at all until you press one.
 - **It never goes online.** Nothing about your files leaves your computer.
 
 > [!IMPORTANT]

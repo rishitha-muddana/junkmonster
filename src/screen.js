@@ -4,16 +4,20 @@ import { Canvas, colorDepth } from './render.js';
 const ENTER = '\x1b[?1049h\x1b[?25l\x1b[?2004h\x1b[2J';
 const LEAVE = '\x1b[?2026l\x1b[0m\x1b[?2004l\x1b[?25h\x1b[?1049l';
 const FRAME = 1000 / 12, SMOOTH = 1000 / 24;
+const REST = 60_000; // without a key, before it stops drawing
 
 export class Screen {
-  constructor({ out = process.stdout, still = false, depth = colorDepth() } = {}) {
-    Object.assign(this, { out, still, depth, time: 0, lines: [] });
+  constructor({ out = process.stdout, still = false, depth = colorDepth(), rest = REST } = {}) {
+    Object.assign(this, { out, still, depth, rest, resting: false, time: 0, lines: [] });
   }
 
-  /** For subclasses: paint(canvas, dt) and key(name). `lively` asks for smooth motion. */
+  /** For subclasses: paint(canvas, dt) and key(name). `lively` asks for smooth motion, and `working` for no rest yet. */
   paint() {}
   key() {}
   get lively() {
+    return false;
+  }
+  get working() {
     return false;
   }
 
@@ -21,24 +25,36 @@ export class Screen {
   play(input = process.stdin) {
     this.input = input;
     this.isOpen = true;
-    this.last = performance.now();
+    this.last = this.touched = performance.now();
     this.out.write(ENTER);
     input.setRawMode?.(true);
     input.resume();
-    this.onData = (data) => readKeys(data.toString('utf8'), this).forEach((key) => this.isOpen && this.key(key));
+    this.onData = (data) => {
+      readKeys(data.toString('utf8'), this).forEach((key) => this.isOpen && this.key(key));
+      wake();
+    };
     this.onResize = () => {
       this.lines = [];
       this.resized?.();
       this.out.write('\x1b[2J');
+      wake();
     };
     input.on('data', this.onData);
     this.out.on('resize', this.onResize);
     const next = () => {
       const before = performance.now();
+      if (this.lively || this.working) this.touched = before;
+      // Forgotten in a corner: one last picture, and then no work at all until a key.
+      this.resting = before - this.touched > this.rest;
       this.draw();
+      if (this.resting) return;
       const cost = performance.now() - before;
       // On a slow computer, fewer frames instead of a hot processor.
       if (this.isOpen) this.timer = setTimeout(next, this.lively ? Math.max(5, SMOOTH - cost) : Math.max(cost * 5, FRAME - cost));
+    };
+    const wake = () => {
+      this.touched = performance.now();
+      if (this.resting && this.isOpen) next();
     };
     next();
     return new Promise((done) => (this.done = done));
