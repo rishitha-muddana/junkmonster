@@ -1,7 +1,8 @@
 name: Release
 
 # A new release or tag like v1.0.0 builds the downloads, tries them, and puts them
-# on the Releases page. Running it by hand only builds and tries them.
+# on the Releases page, each as soon as it's ready. Running it by hand only builds
+# and tries them.
 on:
   push:
     tags: ['v*']
@@ -16,6 +17,8 @@ env:
 jobs:
   windows:
     runs-on: windows-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -34,9 +37,19 @@ jobs:
         with:
           name: windows
           path: dist/JunkMonster.exe
+      - name: Put it on the Releases page
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md || true
+          gh release upload "$GITHUB_REF_NAME" dist/JunkMonster.exe --clobber
+        env:
+          GH_TOKEN: ${{ github.token }}
 
   mac:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@v5
@@ -63,20 +76,11 @@ jobs:
         with:
           name: mac
           path: dist/JunkMonster-Mac.zip
-
-  publish:
-    if: github.ref_type == 'tag'
-    needs: [windows, mac]
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/download-artifact@v5
-        with:
-          merge-multiple: true
-      - run: |
-          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md
-          gh release upload "$GITHUB_REF_NAME" JunkMonster.exe JunkMonster-Mac.zip --clobber
+      - name: Put it on the Releases page
+        if: github.ref_type == 'tag'
+        shell: bash
+        run: |
+          gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1 || gh release create "$GITHUB_REF_NAME" --title "Junk Monster $GITHUB_REF_NAME" --notes-file .github/release-notes.md || true
+          gh release upload "$GITHUB_REF_NAME" dist/JunkMonster-Mac.zip --clobber
         env:
           GH_TOKEN: ${{ github.token }}
