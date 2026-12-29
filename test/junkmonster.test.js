@@ -163,6 +163,48 @@ linux('the last one of its kind is never lost by surprise', async () => {
   assert.deepEqual(readdirSync(root).sort(), ['big (1).zip', 'big.zip']);
 });
 
+linux('the original stays while its copy is being eaten, and the other way round', async () => {
+  const root = folder({ 'film.mov': 'a', 'film (1).mov': 'a' }), base = await real();
+  const [copy, original] = (await base.scan([root])).files.sort((a, b) => a.path.localeCompare(b.path));
+  let compared, moved;
+  const doing = {
+    ...base, ...quiet, scan: async () => ({ files: [original, copy], unread: 0 }), findCopies: async () => [{ file: copy, original }],
+    identical: () => new Promise((done) => (compared = () => done(true))), // two big files take a while
+  };
+  const dragon = { file: original, name: 'film.mov' };
+  let { rooms } = makeRooms([root], { doing }), [item] = await rooms[1].items;
+  const chest = rooms[1].feed(item);
+  while (!compared) await new Promise(setImmediate);
+  await assert.rejects(rooms[2].feed(dragon), /its copy is being eaten/);
+  compared();
+  await chest;
+  assert.deepEqual(readdirSync(root), ['film.mov']);
+  await rooms[1].spit(item);
+
+  // Moving a file can take a while too, like when Windows asks if you're sure.
+  ({ rooms } = makeRooms([root], { doing: { ...doing, moveToTrash: () => new Promise((done) => (moved = () => done({}))) } }));
+  [item] = await rooms[1].items;
+  const eating = rooms[2].feed(dragon);
+  while (!moved) await new Promise(setImmediate);
+  await assert.rejects(rooms[1].feed(item), /the original is being eaten/);
+  moved();
+  await eating;
+  assert.ok(existsSync(copy.path));
+});
+
+linux("only says it's your last one when every copy is gone", async () => {
+  const root = folder({ 'film.mov': 'a', 'film (1).mov': 'a', 'film (2).mov': 'a' }), doing = { ...(await real()), ...quiet };
+  const files = (await doing.scan([root])).files.map((f) => ({ ...f, size: 2e7 })), original = files.find((f) => basename(f.path) === 'film.mov');
+  const { rooms } = makeRooms([root], {
+    doing: { ...doing, scan: async () => ({ files }), findCopies: async () => files.filter((f) => f !== original).map((file) => ({ file, original })), unchanged: async () => true, identical: async () => true },
+  });
+  const [copies, [film]] = [await rooms[1].items, await rooms[2].items];
+  await rooms[1].feed(copies[0]);
+  assert.doesNotMatch(rooms[2].ask(film), /last one/);
+  await rooms[1].feed(copies[1]);
+  assert.match(rooms[2].ask(film), /your last one/);
+});
+
 const real = async () => {
   const f = await import('../src/files.js');
   return { scan: f.scan, findCopies: f.findCopies, unchanged: f.unchanged, identical: f.identical, moveToTrash, putBack };

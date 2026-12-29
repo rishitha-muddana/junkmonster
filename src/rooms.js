@@ -21,6 +21,7 @@ const REAL = { scan, findCopies, listPrograms, closeProgram, moveToTrash, putBac
 export function makeRooms(folders, { doing = REAL } = {}) {
   const stop = { now: false };
   const eaten = new Map(); // path of a file in the trash -> the receipt to get it back
+  const staying = [], leaving = new Set(); // originals whose copy is being eaten, and files the dragon is eating
   let looked = 0;
   const looking = doing.scan(folders, { stop, progress: (n) => (looked = n) });
   looking.catch(() => {}); // each room reports it
@@ -77,10 +78,16 @@ export function makeRooms(folders, { doing = REAL } = {}) {
     },
     async feed(item) {
       if (eaten.has(item.original.path)) throw new Error('the original is in the trash, so this is your last one');
-      if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');
-      if (!(await doing.unchanged(item.original)) || !(await doing.identical(item.file.path, item.original.path)))
-        throw new Error("the original has changed, so this isn't a copy any more");
-      return files.eat(item);
+      if (leaving.has(item.original.path)) throw new Error('the original is being eaten right now');
+      staying.push(item.original.path);
+      try {
+        if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');
+        if (!(await doing.unchanged(item.original)) || !(await doing.identical(item.file.path, item.original.path)))
+          throw new Error("the original has changed, so this isn't a copy any more");
+        return await files.eat(item);
+      } finally {
+        staying.splice(staying.indexOf(item.original.path), 1);
+      }
     },
   };
 
@@ -96,12 +103,21 @@ export function makeRooms(folders, { doing = REAL } = {}) {
       return list.filter((file) => !extra.has(file.path)).slice(0, MOST).map((file) => ({
         name: basename(file.path), size: file.size, file,
         detail: `${kind(file.path)} in ${short(dirname(file.path), file.root)}, changed ${since(Date.now() - file.mtimeMs)} ago`,
-        lastOne: () => [...extra.values()].some((c) => c.original.path === file.path && eaten.has(c.file.path)),
+        lastOne: () => {
+          const its = [...extra.values()].filter((c) => c.original.path === file.path);
+          return its.length > 0 && its.every((c) => eaten.has(c.file.path));
+        },
       }));
     },
     async feed(item) {
-      if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');
-      return files.eat(item);
+      if (staying.includes(item.file.path)) throw new Error('its copy is being eaten right now');
+      leaving.add(item.file.path);
+      try {
+        if (!(await doing.unchanged(item.file))) throw new Error('it has changed since I looked');
+        return await files.eat(item);
+      } finally {
+        leaving.delete(item.file.path);
+      }
     },
   };
 
