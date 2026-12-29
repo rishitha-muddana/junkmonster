@@ -1,6 +1,6 @@
 {
   "name": "junkmonster",
-  "version": "1.0.2",
+  "version": "1.0.3",
   "description": "Feed your junk files to a hungry monster. A terminal game that cleans up duplicate files, big files and slow programs.",
   "type": "module",
   "bin": {
