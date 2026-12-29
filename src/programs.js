@@ -8,7 +8,9 @@ const SMALLEST = 50_000_000;
 // The desktop, the terminal and the parts that keep the computer running.
 const PROTECTED = new Set(
   `systemd init dbus-daemon dbus-broker gnome-shell gnome-session gsd-xsettings plasmashell kwin_x11 kwin_wayland kded5 kded6 ksmserver Xorg Xwayland sway Hyprland
-  hyprland i3 xfwm4 xfdesktop xfce4-panel xfce4-session cinnamon mate-panel marco pipewire pipewire-pulse wireplumber pulseaudio sshd ssh-agent sudo login agetty
+  hyprland i3 xfwm4 xfdesktop xfce4-panel xfce4-session cinnamon mate-panel marco niri river wayfire labwc cosmic-comp cosmic-session cosmic-panel
+  budgie-wm budgie-panel budgie-desktop- gnome-session-b openbox awesome bspwm qtile dwm herbstluftwm enlightenment deepin-kwin_x11 lxqt-session
+  lxqt-panel lxpanel muffin mutter weston ibus-daemon fcitx5 pipewire pipewire-pulse wireplumber pulseaudio sshd ssh-agent sudo login agetty
   bash zsh fish sh dash tmux screen nu gnome-terminal- gnome-terminal konsole xterm alacritty kitty wezterm-gui ghostty foot tilix terminator xfce4-terminal ptyxis
   containerd dockerd snapd polkitd NetworkManager gdm sddm lightdm
   Terminal iTerm2 iTerm Ghostty Warp WezTerm Alacritty Hyper Finder Dock SystemUIServer loginwindow WindowServer ControlCenter Spotlight

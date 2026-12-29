@@ -372,3 +372,22 @@ test('--list changes nothing, and mistakes get a clear message', () => {
   assert.match(cli('--wat').stderr, /don't know --wat/);
   assert.match(cli('/no/such/folder').stderr, /isn't a folder/);
 });
+
+test('two copies with the same number on Windows are still two copies', async () => {
+  // NTFS puts more digits in a file's number than JavaScript can hold, so neighbours can come out equal.
+  const number = (record) => Number((900n << 48n) | record);
+  assert.equal(number(1001n), number(1002n));
+  const { files } = await scan([folder({ 'trip.zip': 'a', 'trip (1).zip': 'a' })]);
+  files.forEach((file, i) => (file.ino = number(1001n + BigInt(i))));
+  assert.deepEqual((await findCopies(files)).map((c) => basename(c.file.path)), ['trip (1).zip']);
+});
+
+test('never offers to close the desktop itself, and tells time right', () => {
+  const start = 'Mon Dec 28 10:00:00 2026';
+  const desktops = ['niri', 'cosmic-comp', 'wayfire', 'labwc', 'openbox', 'qtile', 'gnome-session-b'];
+  const all = [...desktops, 'slack'].map((path, i) => ({ pid: 100 + i, parent: 1, uid: 1000, memory: 9e7, started: start, path }));
+  assert.deepEqual(groupPrograms(all, { me: 1000, self: 1, platform: 'linux' }).map((p) => p.name), ['slack']);
+  assert.equal(since(60 * 86_400_000), '60 days');
+  assert.equal(since(730.5 * 86_400_000), '24 months');
+  assert.equal(since(731 * 86_400_000), '2 years');
+});

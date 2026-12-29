@@ -14,8 +14,8 @@ export function since(ms) {
   if (minutes < 1) return 'less than a minute';
   if (minutes < 60) return count(Math.floor(minutes), 'minute');
   if (hours < 24) return count(Math.floor(hours), 'hour');
-  if (days < 60) return count(Math.floor(days), 'day');
-  if (days < 730) return count(Math.floor(days / 30.4), 'month');
+  if (days < 61) return count(Math.floor(days), 'day');
+  if (days < 731) return count(Math.floor(days / 30.4), 'month');
   return count(Math.floor(days / 365.25), 'year');
 }
 

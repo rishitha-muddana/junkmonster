@@ -64,7 +64,7 @@ export async function scan(roots, { progress = () => {}, stop = { now: false }, 
         // In the cloud and not on this computer: takes no space, and reading it would download it.
         if (!info.blocks && info.size > 4096) continue;
         if (info.size < SMALLEST_COPY || UNFINISHED.has(ending) || now - info.mtimeMs < FRESH) continue;
-        files.push({ path, root, size: info.size, mtimeMs: info.mtimeMs, birthMs: info.birthtimeMs, dev: info.dev, ino: info.ino });
+        files.push({ path, root, size: info.size, mtimeMs: info.mtimeMs, birthMs: info.birthtimeMs, dev: info.dev, ino: info.ino, names: info.nlink });
       }
       progress(files.length);
     }
@@ -150,8 +150,9 @@ const groupBy = (list, key) => {
 /** The extra copies, biggest first, with the original that stays. Stops reading once it has `most` of them. */
 export async function findCopies(files, { stop = { now: false }, progress = () => {}, most = Infinity } = {}) {
   const found = [], buffer = Buffer.allocUnsafe(CHUNK);
-  // Two names for one file on disk are not two copies.
-  const seen = new Set(), separate = files.filter((f) => !seen.has(`${f.dev}:${f.ino}`) && seen.add(`${f.dev}:${f.ino}`));
+  // Two names for one file on disk are not two copies. Windows gives files such long numbers that two of
+  // them can look the same here, so it only counts for a file that says it has more than one name.
+  const seen = new Set(), separate = files.filter((f) => !(f.names > 1) || (!seen.has(`${f.dev}:${f.ino}`) && seen.add(`${f.dev}:${f.ino}`)));
   for (const sameSize of groupBy(separate, (f) => f.size).sort((a, b) => b[0].size - a[0].size)) {
     if (found.length >= most) break; // the rest are smaller
     let groups = [sameSize];
